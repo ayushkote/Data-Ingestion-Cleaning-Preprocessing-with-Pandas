@@ -1,0 +1,79 @@
+import pandas as pd
+import numpy as np
+from pathlib import Path
+
+rng = np.random.default_rng(42)
+n = 12000
+
+products = ["Laptop", "Phone", "Headphones", "Keyboard", "Mouse", "Monitor", "Tablet", "Printer"]
+categories = {
+    "Laptop": "Electronics", "Phone": "Electronics", "Headphones": "Accessories",
+    "Keyboard": "Accessories", "Mouse": "Accessories", "Monitor": "Electronics",
+    "Tablet": "Electronics", "Printer": "Electronics"
+}
+cities = ["Pune", "Mumbai", "Nashik", "Nagpur", "Aurangabad", "Kolhapur"]
+payment_methods = ["UPI", "Credit Card", "Debit Card", "Cash", "Net Banking"]
+statuses = ["Completed", "Pending", "Cancelled", "Returned"]
+
+product = rng.choice(products, n)
+qty = rng.integers(1, 6, n)
+price_map = {"Laptop": 55000, "Phone": 22000, "Headphones": 1800, "Keyboard": 900,
+             "Mouse": 500, "Monitor": 12000, "Tablet": 18000, "Printer": 8500}
+unit_price = np.array([price_map[p] for p in product], dtype=float) * rng.uniform(0.85, 1.15, n)
+discount = rng.choice([0, 5, 10, 15, 20], n, p=[.35, .2, .2, .15, .1])
+sales = qty * unit_price * (1 - discount / 100)
+cost = qty * unit_price * rng.uniform(.55, .85, n)
+profit = sales - cost
+
+dates = pd.to_datetime("2024-01-01") + pd.to_timedelta(rng.integers(0, 730, n), unit="D")
+df = pd.DataFrame({
+    "Order_ID": [f"ORD{100001+i}" for i in range(n)],
+    "Order_Date": dates.strftime("%Y-%m-%d"),
+    "Customer_ID": [f"CUST{rng.integers(1000, 3500)}" for _ in range(n)],
+    "Product": product,
+    "Category": [categories[p] for p in product],
+    "Quantity": qty,
+    "Unit_Price": np.round(unit_price, 2),
+    "Discount_Percent": discount,
+    "Sales": np.round(sales, 2),
+    "Cost": np.round(cost, 2),
+    "Profit": np.round(profit, 2),
+    "City": rng.choice(cities, n),
+    "Payment_Method": rng.choice(payment_methods, n),
+    "Order_Status": rng.choice(statuses, n, p=[.78, .10, .08, .04])
+})
+
+# Introduce realistic data-quality issues for cleaning practice.
+for col, count in {"Customer_ID": 110, "Product": 65, "City": 90, "Unit_Price": 45,
+                   "Order_Date": 35, "Quantity": 30}.items():
+    idx = rng.choice(df.index, count, replace=False)
+    df.loc[idx, col] = np.nan
+
+# Inconsistent category/city/status formatting.
+idx = rng.choice(df.index, 80, replace=False)
+df.loc[idx, "City"] = df.loc[idx, "City"].astype("string").str.lower()
+idx = rng.choice(df.index, 55, replace=False)
+df.loc[idx, "Order_Status"] = df.loc[idx, "Order_Status"].astype("string").str.upper()
+
+# Incorrect values and date strings.
+idx = rng.choice(df.index, 20, replace=False)
+df.loc[idx, "Quantity"] = -1
+idx = rng.choice(df.index, 15, replace=False)
+df.loc[idx, "Unit_Price"] = -99
+idx = rng.choice(df.index, 25, replace=False)
+df.loc[idx, "Order_Date"] = "not_a_date"
+
+# Outliers: retain as plausible high-value orders, requiring investigation.
+out_idx = rng.choice(df.index, 12, replace=False)
+df.loc[out_idx, "Quantity"] = 50
+df.loc[out_idx, "Sales"] = np.round(df.loc[out_idx, "Unit_Price"].fillna(1000) * 50, 2)
+
+# Duplicate a small number of records.
+duplicates = df.sample(35, random_state=7)
+df = pd.concat([df, duplicates], ignore_index=True)
+
+out = Path("/mnt/data/task03_retail_sales_messy_12035_rows.csv")
+df.to_csv(out, index=False)
+print(f"Created: {out.name}")
+print(f"Rows: {len(df):,} | Columns: {len(df.columns)}")
+print("Includes intentional missing values, duplicates, inconsistent text, invalid dates/values and outliers.")

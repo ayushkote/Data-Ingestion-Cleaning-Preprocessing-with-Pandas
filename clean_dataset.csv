@@ -1,0 +1,15 @@
+import,pandas,as,pd
+import,numpy,as,np
+from,pathlib,import,Path
+rng,=,np.random.default_rng(42),Path
+n,=,12000,Path
+categories,=,{,Path
+},=,12000,Path
+product,=,"rng.choice(products,",n)
+df,=,pd.DataFrame({,Path
+}),=,12000,Path
+#,Inconsistent,category/city/status,formatting.
+duplicates,=,"df.sample(35,",random_state=7)
+out,=,"Path(""/mnt/data/task03_retail_sales_messy_12035_rows.csv"")",Path
+"df.to_csv(out,",index=False),12000,Path
+"print(f""Created:","{out.name}"")",12000,Path
